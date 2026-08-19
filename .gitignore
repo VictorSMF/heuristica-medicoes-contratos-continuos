@@ -1,0 +1,28 @@
+~$*.xlsx
+~$*.xlsm
+~$*.xls
+
+logs/
+logs\
+data/
+Dados_IA_*.csv
+Dados_IA_*.json
+
+node_modules/
+npm-debug.log*
+
+.DS_Store
+Thumbs.db
+
+keyboard-aware _levenshtein\
+keyboard-aware _levenshtein/
+
+templates/
+templates\
+
+Medicoes\
+Medicoes/
+
+*.env
+
+*.tmp

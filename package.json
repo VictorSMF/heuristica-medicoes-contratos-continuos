@@ -1,0 +1,16 @@
+{
+    "name": "heuristica-computacional-medicoes",
+    "version": "1.0.0",
+    "description": "Solução modular de gestão de cotas contratuais e auditoria simples de consumo de medições contratuais para contratos contínuos",
+    "main": "scripts/ia_fallback.js",
+    "scripts": {
+        "setup": "node scripts/setup.js",
+        "fallback": "node scripts/ia_fallback.js",
+        "injetar": "node scripts/injetar.js"
+    },
+    "license": "BSD-3-Clause",
+    "dependencies": {
+        "dotenv": "^16.4.5",
+        "xlsx": "^0.18.5"
+    }
+}
