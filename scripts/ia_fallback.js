@@ -11,8 +11,7 @@ function formatarDuracao(ms) {
 }
 
 function formatarValoresMonetarios(obj) {
-    const camposMonetarios = ['VALOR M²', 'VALOR EMPRESA', 'VALOR APURADO', 'MEDIÇÃO EMPRESA', 'MEDIÇÃO APURADA'];
-    for (const col of camposMonetarios) {
+    for (const col of CONFIG.DOMINIO.CAMPOS_MONETARIOS) {
         if (obj[col] !== null && obj[col] !== undefined && String(obj[col]).trim() !== '') {
             let valStr = String(obj[col]).replace('R$', '').trim().replace(',', '.');
             let num = parseFloat(valStr);
@@ -114,7 +113,7 @@ function mapearArquivosExcel(dirBase, mapa = new Map()) {
         const full = path.join(dirBase, item);
         const stat = fs.statSync(full);
         if (stat.isDirectory()) {
-            if (!['NODE_MODULES', '.GIT', '.VSCODE', 'LOGS'].includes(item.toUpperCase())) {
+            if (!CONFIG.DOMINIO.PASTAS_IGNORADAS_DIRETORIO.includes(item.toUpperCase())) {
                 mapearArquivosExcel(full, mapa);
             }
         } else {
@@ -232,12 +231,14 @@ function localizarLinhaBruta(macroRow, linhasPorAba) {
 
 function limparCamposIncorretos(obj, template, macroRow) {
     const cleaned = { ...obj };
+    const chaveItem = CONFIG.DOMINIO.CHAVES_METADADOS.ITEM_IDENTIFICADO;
+
     for (const col of template) {
         const val = cleaned[col];
         if (typeof val === 'string' && (val.toLowerCase() === 'null' || val.includes('null/'))) {
             cleaned[col] = null;
         }
-        if (col === 'Item_Contrato_Identificado') {
+        if (col === chaveItem) {
             const valorMacro = macroRow?.[col];
             if (valorMacro === null || valorMacro === undefined || String(valorMacro).trim() === '' || String(valorMacro).trim() === '0') {
                 cleaned[col] = null;
@@ -278,13 +279,13 @@ async function processarLinha(linhaDados, origem, template, indice, total, macro
 
             const saida = {};
             for (const col of template) saida[col] = obj[col] !== undefined ? obj[col] : null;
-            saida['Linha_Origem'] = linhaDados.numeroLinha;
+            saida[CONFIG.DOMINIO.CHAVES_METADADOS.LINHA_ORIGEM] = linhaDados.numeroLinha;
             return saida;
 
         } catch (e) {
             console.error(`   └─ [AVISO IA] Tentativa ${tentativa}/3 falhou: ${e.message}`);
             if (tentativa === 3) {
-                const saida = { Linha_Origem: linhaDados.numeroLinha };
+                const saida = { [CONFIG.DOMINIO.CHAVES_METADADOS.LINHA_ORIGEM]: linhaDados.numeroLinha };
                 for (const col of template) saida[col] = null;
                 return saida;
             }
@@ -310,7 +311,7 @@ function detectarLinhasProblematicas(linhas, template) {
     const limiarEfetivo = Math.max(CONFIG.LIMIARES.COMPLETUDE, mediana - 0.3);
 
     return linhas.filter(linha => {
-        const itemContrato = linha['Item_Contrato_Identificado'];
+        const itemContrato = linha[CONFIG.DOMINIO.CHAVES_METADADOS.ITEM_IDENTIFICADO];
         const itemZero = itemContrato === null || itemContrato === undefined || String(itemContrato).trim() === '' || String(itemContrato).trim() === '0';
         return itemZero || completude(linha) < limiarEfetivo;
     });
@@ -322,8 +323,8 @@ function salvarJSONParcial(resultados, template, caminhoParcial) {
     const dados = resultados.map(r => {
         const obj = {};
         for (const col of template) obj[col] = r[col] !== undefined ? r[col] : null;
-        obj['Linha_Origem'] = r.Linha_Origem;
-        obj['Linha_Macro_Index'] = r.Linha_Macro_Index;
+        obj[CONFIG.DOMINIO.CHAVES_METADADOS.LINHA_ORIGEM] = r[CONFIG.DOMINIO.CHAVES_METADADOS.LINHA_ORIGEM];
+        obj[CONFIG.DOMINIO.CHAVES_METADADOS.LINHA_MACRO_INDEX] = r[CONFIG.DOMINIO.CHAVES_METADADOS.LINHA_MACRO_INDEX];
         return obj;
     });
     try {
@@ -350,7 +351,10 @@ function salvarJSON(caminho, dados) {
 }
 
 function gerarCSV(resultados, template, caminhoCSV) {
-    const colunasParaCSV = ['Linha_Macro_Index', ...template.filter(col => !CONFIG.DOMINIO.COLUNAS_EXTERNAS.includes(col))];
+    const colunasParaCSV = [
+        CONFIG.DOMINIO.CHAVES_METADADOS.LINHA_MACRO_INDEX,
+        ...template.filter(col => !CONFIG.DOMINIO.COLUNAS_EXTERNAS.includes(col))
+    ];
     const csvRows = [colunasParaCSV.join(',')];
     for (const res of resultados) {
         const values = colunasParaCSV.map(col => {
@@ -385,7 +389,6 @@ async function main() {
     const resultados = [];
     let falhasConsecutivas = 0;
 
-    // CAPTURA DE INTERRUPÇÕES DO SISTEMA (SIGINT/CTRL+C E ERROS NÃO TRATADOS)
     const salvarAntesDeSair = () => {
         if (resultados.length > 0) {
             console.log('\n[SISTEMA] Interrupção ou falha detectada. Salvando estado atual...');
@@ -408,16 +411,16 @@ async function main() {
         for (let idx = 0; idx < problematicas.length; idx++) {
             const linhaMacro = problematicas[idx];
             const macroIndex = dadosMacro.indexOf(linhaMacro);
-            const origem = linhaMacro['Origem_NF'];
+            const origem = linhaMacro[CONFIG.DOMINIO.CHAVES_METADADOS.ORIGEM_NF];
             
             if (!origem) {
-                console.log(`[ALERTA] Linha Macro ${macroIndex + 2}: Sem 'Origem_NF'. Pulando.`);
+                console.log(`[ALERTA] Linha Macro ${macroIndex + 2}: Sem '${CONFIG.DOMINIO.CHAVES_METADADOS.ORIGEM_NF}'. Pulando.`);
                 continue;
             }
 
-            const separatorIndex = origem.lastIndexOf(' - ');
+            const separatorIndex = origem.lastIndexOf(CONFIG.DOMINIO.SEPARADOR_ORIGEM_NF);
             if (separatorIndex === -1) {
-                console.log(`[ALERTA] Linha Macro ${macroIndex + 2}: Formato 'Origem_NF' inválido ("${origem}"). Pulando.`);
+                console.log(`[ALERTA] Linha Macro ${macroIndex + 2}: Formato '${CONFIG.DOMINIO.CHAVES_METADADOS.ORIGEM_NF}' inválido ("${origem}"). Pulando.`);
                 continue;
             }
 
@@ -448,15 +451,18 @@ async function main() {
 
             const res = await processarLinha(rawLinha, origem, template, idx + 1, problematicas.length, linhaMacro);
 
-            // NORMALIZAÇÃO DE VALORES MONETÁRIOS (padrão 00,00 para injeção)
             formatarValoresMonetarios(res);
 
-            if (template.includes('Origem_NF')) res['Origem_NF'] = origem;
-            if (template.includes('Competencia')) res['Competencia'] = linhaMacro['Competencia'] ?? null;
-            if (template.includes('Item_Contrato_Identificado')) res['Item_Contrato_Identificado'] = null;
+            const chaveOrigem = CONFIG.DOMINIO.CHAVES_METADADOS.ORIGEM_NF;
+            const chaveComp = CONFIG.DOMINIO.CHAVES_METADADOS.COMPETENCIA;
+            const chaveItem = CONFIG.DOMINIO.CHAVES_METADADOS.ITEM_IDENTIFICADO;
 
-            res['Linha_Macro_Index'] = macroIndex;
-            res['Linha_Origem'] = rawLinha.numeroLinha;
+            if (template.includes(chaveOrigem)) res[chaveOrigem] = origem;
+            if (template.includes(chaveComp)) res[chaveComp] = linhaMacro[chaveComp] ?? null;
+            if (template.includes(chaveItem)) res[chaveItem] = null;
+
+            res[CONFIG.DOMINIO.CHAVES_METADADOS.LINHA_MACRO_INDEX] = macroIndex;
+            res[CONFIG.DOMINIO.CHAVES_METADADOS.LINHA_ORIGEM] = rawLinha.numeroLinha;
             resultados.push(res);
 
             const camposRelevantes = template.filter(col => !CONFIG.DOMINIO.COLUNAS_EXTERNAS.includes(col));
@@ -471,7 +477,6 @@ async function main() {
             const isFalha = camposRelevantes.every(col => !res[col]);
             falhasConsecutivas = isFalha ? falhasConsecutivas + 1 : 0;
 
-            // GUARDA DE SEGURANÇA: Salva o parcial A CADA LINHA processada
             salvarJSONParcial(resultados, template, CONFIG.PATHS.ARQUIVO_PARCIAL);
 
             if (falhasConsecutivas >= CONFIG.LIMIARES.MAX_FALHAS_CONSECUTIVAS) {

@@ -3,12 +3,10 @@ const path = require('path');
 
 const RAIZ_PROJETO = path.join(__dirname, '..');
 
-// Diretórios base
 const PASTA_LOGS = process.env.PASTA_LOGS || path.join(RAIZ_PROJETO, 'logs');
 const PASTA_TEMPLATES = process.env.PASTA_TEMPLATES || path.join(RAIZ_PROJETO, 'templates');
 const PASTA_MEDICOES = process.env.PASTA_MEDICOES || path.join(RAIZ_PROJETO, 'Medicoes');
 
-// Nome padrão genérico caso o usuário não defina no .env
 const NOME_PLANILHA_PADRAO = process.env.NOME_PLANILHA || 'planilha_gestao.xlsm';
 
 module.exports = {
@@ -42,6 +40,16 @@ module.exports = {
     },
 
     DOMINIO: {
+        CHAVES_METADADOS: {
+            ORIGEM_NF: 'Origem_NF',
+            COMPETENCIA: 'Competencia',
+            ITEM_IDENTIFICADO: 'Item_Contrato_Identificado',
+            LINHA_MACRO_INDEX: 'Linha_Macro_Index',
+            LINHA_ORIGEM: 'Linha_Origem'
+        },
+        CAMPOS_MONETARIOS: ['VALOR M²', 'VALOR EMPRESA', 'VALOR APURADO', 'MEDIÇÃO EMPRESA', 'MEDIÇÃO APURADA'],
+        PASTAS_IGNORADAS_DIRETORIO: ['NODE_MODULES', '.GIT', '.VSCODE', 'LOGS'],
+        SEPARADOR_ORIGEM_NF: ' - ',
         COLUNAS_EXTERNAS: ['Origem_NF', 'Competencia', 'Item_Contrato_Identificado'],
         TERMOS_CABECALHO: ['ITEM', 'OP', 'TIPO', 'QUANTIDADE'],
         ABAS_IGNORADAS: ['BUSCA', 'GEST', 'TERMOS', 'MOLDE'],
@@ -67,7 +75,7 @@ INSTRUÇÕES:
 8. Converta valores monetários para números decimais (ex: "R$ 63,00" → 63.00).
 9. Converta datas para o formato "dd/mm/aaaa" se ainda não estiverem.
 10. NÃO INCLUA comentários, cálculos, fórmulas ou explicações.
-11. Para campos numéricos, retorne SOMENTE o número já calculado, nunca expressões como "0.8 * 1.131".
+11. Para campos numéricos, retorne SOMENTE o número já calculated, nunca expressões como "0.8 * 1.131".
 12. Se não conseguir extrair um valor, use null.
 
 EXEMPLO CORRETO EM UM TEMPLATE ARBITRÁRIO MERAMENTE EXEMPLIFICATIVO:
