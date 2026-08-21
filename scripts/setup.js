@@ -30,10 +30,16 @@ async function main() {
     console.log('\n(Pressione ENTER para aceitar o valor padrão informado entre colchetes)\n');
 
     // 2. Coleta de parâmetros interativos
-    const urlOllama = (await question('URL do Ollama [http://localhost:11434/api/generate]: ')).trim() || 'http://localhost:11434/api/generate';
+    const urlOllama =
+        (await question('URL do Ollama [http://localhost:11434/api/generate]: ')).trim() ||
+        'http://localhost:11434/api/generate';
     const modeloIA = (await question('Modelo da IA [qwen2.5:7b]: ')).trim() || 'qwen2.5:7b';
-    const nomePlanilha = (await question('Nome da planilha na pasta templates [planilha_gestao.xlsm]: ')).trim() || 'planilha_gestao.xlsm';
-    const nomeAba = (await question('Nome da aba molde [Busca Automática Medições]: ')).trim() || 'Busca Automática Medições';
+    const nomePlanilha =
+        (await question('Nome da planilha na pasta templates [planilha_gestao.xlsm]: ')).trim() ||
+        'planilha_gestao.xlsm';
+    const nomeAba =
+        (await question('Nome da aba molde [Busca Automática Medições]: ')).trim() ||
+        'Busca Automática Medições';
 
     const envContent = `# CONFIGURAÇÃO GERADA PELO SETUP
 OLLAMA_URL=${urlOllama}

@@ -31,9 +31,9 @@ Para os dados faltantes que o script em .js detectar, ele entao ativa, para aque
 
 ## Pré-requisitos
 
-* Windows OS: Necessário para rodar o VBScript via cscript.exe.
-* Node.js: v18 ou superior.
-* Ollama: Instância local com o modelo qwen2.5:7b.
+- Windows OS: Necessário para rodar o VBScript via cscript.exe.
+- Node.js: v18 ou superior.
+- Ollama: Instância local com o modelo qwen2.5:7b.
 
 ---
 
@@ -63,18 +63,18 @@ As seguintes tabelas nomeadas:
 
 `'TabelaContrato'` - Tabela mestre contendo o numero que corresponde a cada item contratual, sua respectiva descrição, quantidades contratadas e tokens definidos pelo usuario gestor para respectiva identificação, com suporte a operações logicas simples entre eles para ajudar a identificar o item em meio as medições contratuais. É esperada conter, ao menos:
 
-* **Item:** Número do item contratual.
-* **Especificação:** Texto descritivo do contrato.
-* **Termos associados para busca:** Lista de palavras-chave principais (Kw1), separadas por `;`.
-* **Operação lógica:** Operador de combinação opcional (SEM OPERAÇÃO, E, OU, E NÃO CONTÉM).
-* **Termos complementares associados:** Lista de palavras-chave secundárias e opcionais (Kw2), separadas por `;`.
+- **Item:** Número do item contratual.
+- **Especificação:** Texto descritivo do contrato.
+- **Termos associados para busca:** Lista de palavras-chave principais (Kw1), separadas por `;`.
+- **Operação lógica:** Operador de combinação opcional (SEM OPERAÇÃO, E, OU, E NÃO CONTÉM).
+- **Termos complementares associados:** Lista de palavras-chave secundárias e opcionais (Kw2), separadas por `;`.
 
 `'TabelaMapeamento'` - Tabela contendo os padrões minimamente persistentes de dados nas planilhas-medicoes (ainda que nao ocorram em todas as medicoes e contenham variavoes ligeiras entre elas para o mesmo tipo de dado) e seus respectivos tokens associados e regras logicas para detecção definidos pelo usuario. Os itens são conforme o que o algoritmo irá buscar e dispor na consulta power query, e os tokens são para levar em consideração as diversas variacoes que a unidade fiscalizadora costuma adotar em seus relatórios:
 
-* **Padrão presente nas planilhas-medições deste contrato:** O nome final padronizado da coluna (ex: ITEM, SOLICITANTE, QUANTIDADE, VALOR APURADO etc).
-* **Termos associados para busca:** Variações de nomes de colunas que podem aparecer nos relatórios de entrada (Kw1), separadas por `;`.
-* **Operação lógica:** Operador lógico opcional (SEM OPERAÇÃO, E, OU, NOT).
-* **Termos complementares associados:** Termos de refinamento opcionais para evitar colisão de nomes de colunas (Kw2), separados por `;`.
+- **Padrão presente nas planilhas-medições deste contrato:** O nome final padronizado da coluna (ex: ITEM, SOLICITANTE, QUANTIDADE, VALOR APURADO etc).
+- **Termos associados para busca:** Variações de nomes de colunas que podem aparecer nos relatórios de entrada (Kw1), separadas por `;`.
+- **Operação lógica:** Operador lógico opcional (SEM OPERAÇÃO, E, OU, NOT).
+- **Termos complementares associados:** Termos de refinamento opcionais para evitar colisão de nomes de colunas (Kw2), separados por `;`.
 
 As abas de controle dessa planilha de gestão podem ter seus nomes reservados para o caso não ideal de a planilha estar presente no mesmo diretorio das medições e, assim, nao haver duplicação na contagem dos consumos. Nesse caso, há possibilidade de configurar o nome das guias a serem desconsideradas.
 

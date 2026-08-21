@@ -25,22 +25,27 @@ function formatarValoresMonetarios(obj) {
 
 function sanitizarJson(texto) {
     const linhas = texto.split(/\r?\n/);
-    const linhasLimpa = linhas.map(linha => {
-        let dentroDeString = false;
-        let novo = '';
-        for (let i = 0; i < linha.length; i++) {
-            const char = linha[i];
-            if (char === '"') {
-                dentroDeString = !dentroDeString;
-                novo += char;
-            } else if (!dentroDeString && (char === '#' || (char === '/' && linha[i+1] === '/'))) {
-                break;
-            } else {
-                novo += char;
+    const linhasLimpa = linhas
+        .map(linha => {
+            let dentroDeString = false;
+            let novo = '';
+            for (let i = 0; i < linha.length; i++) {
+                const char = linha[i];
+                if (char === '"') {
+                    dentroDeString = !dentroDeString;
+                    novo += char;
+                } else if (
+                    !dentroDeString &&
+                    (char === '#' || (char === '/' && linha[i + 1] === '/'))
+                ) {
+                    break;
+                } else {
+                    novo += char;
+                }
             }
-        }
-        return novo;
-    }).join('\n');
+            return novo;
+        })
+        .join('\n');
 
     const regexOperacao = /(-?\d+(?:\.\d+)?)\s*([*/+\-])\s*(-?\d+(?:\.\d+)?)/g;
     return linhasLimpa.replace(regexOperacao, 'null');
@@ -90,11 +95,11 @@ function getColunasTemplate(filePath, sheetName) {
     if (!ws) throw new Error(`Aba "${sheetName}" não encontrada`);
     const data = XLSX.utils.sheet_to_json(ws, { header: 1 });
     if (!data.length) throw new Error(`Aba vazia`);
-    
+
     const colunas = data[0]
         .map(c => (c !== null && c !== undefined ? String(c).trim() : ''))
         .filter(c => c !== '' && !c.startsWith('__EMPTY') && !c.includes('_MapDuplicado'));
-    
+
     console.log(`[TEMPLATE] ${colunas.length} colunas carregadas: ${colunas.join(', ')}\n`);
     return colunas;
 }
@@ -127,7 +132,12 @@ function mapearArquivosExcel(dirBase, mapa = new Map()) {
 }
 
 function extrairLinhasBrutas(filePath, sheetName) {
-    const wb = XLSX.readFile(filePath, { type: 'string', cellDates: true, raw: false, dateFormat: 'dd/mm/yyyy' });
+    const wb = XLSX.readFile(filePath, {
+        type: 'string',
+        cellDates: true,
+        raw: false,
+        dateFormat: 'dd/mm/yyyy'
+    });
     const ws = wb.Sheets[sheetName];
     if (!ws) return [];
 
@@ -138,7 +148,9 @@ function extrairLinhasBrutas(filePath, sheetName) {
     for (let i = 0; i < data.length; i++) {
         const row = data[i];
         if (!row || row.length === 0) continue;
-        const valores = row.map(v => (v !== null && v !== undefined) ? String(v).trim() : '').filter(v => v !== '');
+        const valores = row
+            .map(v => (v !== null && v !== undefined ? String(v).trim() : ''))
+            .filter(v => v !== '');
         if (valores.length === 0) continue;
 
         if (primeira && i === 0) {
@@ -149,7 +161,10 @@ function extrairLinhasBrutas(filePath, sheetName) {
             }
         }
 
-        const conteudo = valores.join(' | ').replace(/"/g, "'").replace(/(\r\n|\n|\r)/gm, ' ');
+        const conteudo = valores
+            .join(' | ')
+            .replace(/"/g, "'")
+            .replace(/(\r\n|\n|\r)/gm, ' ');
         linhas.push({ numeroLinha: i + 1, conteudo, aba: sheetName });
     }
     return linhas;
@@ -167,8 +182,18 @@ function carregarTodasAbas(caminhoArquivo) {
 
 // MATCHING E BUSCA
 function similaridadeTokens(a, b) {
-    const tokensA = new Set(a.toLowerCase().split(/[\s|]+/).filter(t => t.length > 0));
-    const tokensB = new Set(b.toLowerCase().split(/[\s|]+/).filter(t => t.length > 0));
+    const tokensA = new Set(
+        a
+            .toLowerCase()
+            .split(/[\s|]+/)
+            .filter(t => t.length > 0)
+    );
+    const tokensB = new Set(
+        b
+            .toLowerCase()
+            .split(/[\s|]+/)
+            .filter(t => t.length > 0)
+    );
     if (tokensA.size === 0 || tokensB.size === 0) return 0;
     const intersecao = [...tokensA].filter(t => tokensB.has(t)).length;
     return intersecao / (tokensA.size + tokensB.size - intersecao);
@@ -176,7 +201,13 @@ function similaridadeTokens(a, b) {
 
 function localizarLinhaBruta(macroRow, linhasPorAba) {
     const campos = Object.entries(macroRow)
-        .filter(([campo, val]) => !CONFIG.DOMINIO.COLUNAS_EXTERNAS.includes(campo) && val !== null && val !== undefined && String(val).trim() !== '')
+        .filter(
+            ([campo, val]) =>
+                !CONFIG.DOMINIO.COLUNAS_EXTERNAS.includes(campo) &&
+                val !== null &&
+                val !== undefined &&
+                String(val).trim() !== ''
+        )
         .map(([campo, val]) => ({ nome: campo, valor: String(val).trim() }));
 
     if (campos.length === 0) return null;
@@ -203,7 +234,11 @@ function localizarLinhaBruta(macroRow, linhasPorAba) {
         let melhorCandidato = null;
         let melhorPontuacao = -1;
         for (const raw of todosCandidatos) {
-            let pontuacao = campos.reduce((acc, c) => acc + (raw.conteudo.toUpperCase().includes(c.valor.toUpperCase()) ? 1 : 0), 0);
+            let pontuacao = campos.reduce(
+                (acc, c) =>
+                    acc + (raw.conteudo.toUpperCase().includes(c.valor.toUpperCase()) ? 1 : 0),
+                0
+            );
             if (pontuacao > melhorPontuacao) {
                 melhorPontuacao = pontuacao;
                 melhorCandidato = raw;
@@ -240,7 +275,12 @@ function limparCamposIncorretos(obj, template, macroRow) {
         }
         if (col === chaveItem) {
             const valorMacro = macroRow?.[col];
-            if (valorMacro === null || valorMacro === undefined || String(valorMacro).trim() === '' || String(valorMacro).trim() === '0') {
+            if (
+                valorMacro === null ||
+                valorMacro === undefined ||
+                String(valorMacro).trim() === '' ||
+                String(valorMacro).trim() === '0'
+            ) {
                 cleaned[col] = null;
             }
         }
@@ -273,7 +313,8 @@ async function processarLinha(linhaDados, origem, template, indice, total, macro
             const data = await resp.json();
             const array = extrairArrayJson(data.response || '');
 
-            if (!array || array.length === 0) throw new Error('Falha ao extrair array JSON do modelo');
+            if (!array || array.length === 0)
+                throw new Error('Falha ao extrair array JSON do modelo');
 
             let obj = limparCamposIncorretos(array[0] || {}, template, macroRow);
 
@@ -281,11 +322,12 @@ async function processarLinha(linhaDados, origem, template, indice, total, macro
             for (const col of template) saida[col] = obj[col] !== undefined ? obj[col] : null;
             saida[CONFIG.DOMINIO.CHAVES_METADADOS.LINHA_ORIGEM] = linhaDados.numeroLinha;
             return saida;
-
         } catch (e) {
             console.error(`   └─ [AVISO IA] Tentativa ${tentativa}/3 falhou: ${e.message}`);
             if (tentativa === 3) {
-                const saida = { [CONFIG.DOMINIO.CHAVES_METADADOS.LINHA_ORIGEM]: linhaDados.numeroLinha };
+                const saida = {
+                    [CONFIG.DOMINIO.CHAVES_METADADOS.LINHA_ORIGEM]: linhaDados.numeroLinha
+                };
                 for (const col of template) saida[col] = null;
                 return saida;
             }
@@ -312,7 +354,11 @@ function detectarLinhasProblematicas(linhas, template) {
 
     return linhas.filter(linha => {
         const itemContrato = linha[CONFIG.DOMINIO.CHAVES_METADADOS.ITEM_IDENTIFICADO];
-        const itemZero = itemContrato === null || itemContrato === undefined || String(itemContrato).trim() === '' || String(itemContrato).trim() === '0';
+        const itemZero =
+            itemContrato === null ||
+            itemContrato === undefined ||
+            String(itemContrato).trim() === '' ||
+            String(itemContrato).trim() === '0';
         return itemZero || completude(linha) < limiarEfetivo;
     });
 }
@@ -323,13 +369,17 @@ function salvarJSONParcial(resultados, template, caminhoParcial) {
     const dados = resultados.map(r => {
         const obj = {};
         for (const col of template) obj[col] = r[col] !== undefined ? r[col] : null;
-        obj[CONFIG.DOMINIO.CHAVES_METADADOS.LINHA_ORIGEM] = r[CONFIG.DOMINIO.CHAVES_METADADOS.LINHA_ORIGEM];
-        obj[CONFIG.DOMINIO.CHAVES_METADADOS.LINHA_MACRO_INDEX] = r[CONFIG.DOMINIO.CHAVES_METADADOS.LINHA_MACRO_INDEX];
+        obj[CONFIG.DOMINIO.CHAVES_METADADOS.LINHA_ORIGEM] =
+            r[CONFIG.DOMINIO.CHAVES_METADADOS.LINHA_ORIGEM];
+        obj[CONFIG.DOMINIO.CHAVES_METADADOS.LINHA_MACRO_INDEX] =
+            r[CONFIG.DOMINIO.CHAVES_METADADOS.LINHA_MACRO_INDEX];
         return obj;
     });
     try {
         fs.writeFileSync(caminhoParcial, JSON.stringify(dados, null, 2), 'utf8');
-        console.log(`[PARCIAL] Progresso salvo (${resultados.length} itens) em: ${path.basename(caminhoParcial)}`);
+        console.log(
+            `[PARCIAL] Progresso salvo (${resultados.length} itens) em: ${path.basename(caminhoParcial)}`
+        );
     } catch (err) {
         console.error(`[ERRO LOG] Falha ao salvar parcial: ${err.message}`);
     }
@@ -381,7 +431,9 @@ async function main() {
     const mapaArquivos = mapearArquivosExcel(CONFIG.PATHS.PASTA_MEDICOES);
 
     const problematicas = detectarLinhasProblematicas(dadosMacro, template);
-    console.log(`[DADOS] ${dadosMacro.length} linhas lidas | ${problematicas.length} problemáticas.`);
+    console.log(
+        `[DADOS] ${dadosMacro.length} linhas lidas | ${problematicas.length} problemáticas.`
+    );
 
     if (problematicas.length === 0) return;
 
@@ -401,7 +453,7 @@ async function main() {
         process.exit(0);
     });
 
-    process.on('uncaughtException', (err) => {
+    process.on('uncaughtException', err => {
         console.error(`[CRASH] Erro não tratado: ${err.message}`);
         salvarAntesDeSair();
         process.exit(1);
@@ -412,21 +464,25 @@ async function main() {
             const linhaMacro = problematicas[idx];
             const macroIndex = dadosMacro.indexOf(linhaMacro);
             const origem = linhaMacro[CONFIG.DOMINIO.CHAVES_METADADOS.ORIGEM_NF];
-            
+
             if (!origem) {
-                console.log(`[ALERTA] Linha Macro ${macroIndex + 2}: Sem '${CONFIG.DOMINIO.CHAVES_METADADOS.ORIGEM_NF}'. Pulando.`);
+                console.log(
+                    `[ALERTA] Linha Macro ${macroIndex + 2}: Sem '${CONFIG.DOMINIO.CHAVES_METADADOS.ORIGEM_NF}'. Pulando.`
+                );
                 continue;
             }
 
             const separatorIndex = origem.lastIndexOf(CONFIG.DOMINIO.SEPARADOR_ORIGEM_NF);
             if (separatorIndex === -1) {
-                console.log(`[ALERTA] Linha Macro ${macroIndex + 2}: Formato '${CONFIG.DOMINIO.CHAVES_METADADOS.ORIGEM_NF}' inválido ("${origem}"). Pulando.`);
+                console.log(
+                    `[ALERTA] Linha Macro ${macroIndex + 2}: Formato '${CONFIG.DOMINIO.CHAVES_METADADOS.ORIGEM_NF}' inválido ("${origem}"). Pulando.`
+                );
                 continue;
             }
 
             const nomeArquivo = origem.substring(0, separatorIndex);
             const caminhoArquivo = mapaArquivos.get(nomeArquivo.toLowerCase());
-            
+
             if (!caminhoArquivo) {
                 console.log(`[ALERTA] Arquivo não encontrado no diretório: "${nomeArquivo}"`);
                 continue;
@@ -442,14 +498,27 @@ async function main() {
 
             const rawLinha = localizarLinhaBruta(linhaMacro, cacheLinhasBrutas.get(caminhoArquivo));
             if (!rawLinha) {
-                console.log(`[ALERTA] Linha correspondente não encontrada no relatório bruto: "${nomeArquivo}"`);
+                console.log(
+                    `[ALERTA] Linha correspondente não encontrada no relatório bruto: "${nomeArquivo}"`
+                );
                 continue;
             }
 
-            console.log(`\n[PROCESSANDO] Linha ${idx + 1}/${problematicas.length} (Linha Excel: ${macroIndex + 2})`);
-            console.log(` ├─ Origem: ${nomeArquivo} (Aba: "${rawLinha.aba}", Linha Bruta: ${rawLinha.numeroLinha})`);
+            console.log(
+                `\n[PROCESSANDO] Linha ${idx + 1}/${problematicas.length} (Linha Excel: ${macroIndex + 2})`
+            );
+            console.log(
+                ` ├─ Origem: ${nomeArquivo} (Aba: "${rawLinha.aba}", Linha Bruta: ${rawLinha.numeroLinha})`
+            );
 
-            const res = await processarLinha(rawLinha, origem, template, idx + 1, problematicas.length, linhaMacro);
+            const res = await processarLinha(
+                rawLinha,
+                origem,
+                template,
+                idx + 1,
+                problematicas.length,
+                linhaMacro
+            );
 
             formatarValoresMonetarios(res);
 
@@ -465,13 +534,19 @@ async function main() {
             res[CONFIG.DOMINIO.CHAVES_METADADOS.LINHA_ORIGEM] = rawLinha.numeroLinha;
             resultados.push(res);
 
-            const camposRelevantes = template.filter(col => !CONFIG.DOMINIO.COLUNAS_EXTERNAS.includes(col));
-            const preenchidos = camposRelevantes.filter(col => res[col] !== null && res[col] !== undefined && String(res[col]).trim() !== '').length;
+            const camposRelevantes = template.filter(
+                col => !CONFIG.DOMINIO.COLUNAS_EXTERNAS.includes(col)
+            );
+            const preenchidos = camposRelevantes.filter(
+                col => res[col] !== null && res[col] !== undefined && String(res[col]).trim() !== ''
+            ).length;
 
-            console.log(` └─ [OK] Finalizado. Preenchimento: ${preenchidos}/${camposRelevantes.length} campos.`);
+            console.log(
+                ` └─ [OK] Finalizado. Preenchimento: ${preenchidos}/${camposRelevantes.length} campos.`
+            );
 
             if (preenchidos / camposRelevantes.length < CONFIG.LIMIARES.PREENCHIMENTO_MIN) {
-                camposRelevantes.forEach(col => res[col] = null);
+                camposRelevantes.forEach(col => (res[col] = null));
             }
 
             const isFalha = camposRelevantes.every(col => !res[col]);
@@ -480,7 +555,9 @@ async function main() {
             salvarJSONParcial(resultados, template, CONFIG.PATHS.ARQUIVO_PARCIAL);
 
             if (falhasConsecutivas >= CONFIG.LIMIARES.MAX_FALHAS_CONSECUTIVAS) {
-                console.log(`[LIMITE] ${falhasConsecutivas} falhas consecutivas atingidas. Interrompendo fallback.`);
+                console.log(
+                    `[LIMITE] ${falhasConsecutivas} falhas consecutivas atingidas. Interrompendo fallback.`
+                );
                 break;
             }
         }

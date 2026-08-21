@@ -15,7 +15,8 @@ module.exports = {
         PASTA_MEDICOES,
         PASTA_LOGS,
         PASTA_TEMPLATES,
-        CAMINHO_MACRO: process.env.CAMINHO_MACRO || path.join(PASTA_TEMPLATES, NOME_PLANILHA_PADRAO),
+        CAMINHO_MACRO:
+            process.env.CAMINHO_MACRO || path.join(PASTA_TEMPLATES, NOME_PLANILHA_PADRAO),
         NOME_ABA_MOLDE: process.env.NOME_ABA_MOLDE || 'Busca Automática Medições',
         ARQUIVO_SAIDA: path.join(PASTA_LOGS, 'Dados_IA_Fallback.json'),
         ARQUIVO_PARCIAL: path.join(PASTA_LOGS, 'Dados_IA_Fallback_parcial.json'),
@@ -36,7 +37,7 @@ module.exports = {
         MAX_FALHAS_CONSECUTIVAS: 20,
         COMPLETUDE: 0.5,
         SIMILARIDADE: 0.2,
-        PREENCHIMENTO_MIN: 0.10
+        PREENCHIMENTO_MIN: 0.1
     },
 
     DOMINIO: {
@@ -47,7 +48,13 @@ module.exports = {
             LINHA_MACRO_INDEX: 'Linha_Macro_Index',
             LINHA_ORIGEM: 'Linha_Origem'
         },
-        CAMPOS_MONETARIOS: ['VALOR M²', 'VALOR EMPRESA', 'VALOR APURADO', 'MEDIÇÃO EMPRESA', 'MEDIÇÃO APURADA'],
+        CAMPOS_MONETARIOS: [
+            'VALOR M²',
+            'VALOR EMPRESA',
+            'VALOR APURADO',
+            'MEDIÇÃO EMPRESA',
+            'MEDIÇÃO APURADA'
+        ],
         PASTAS_IGNORADAS_DIRETORIO: ['NODE_MODULES', '.GIT', '.VSCODE', 'LOGS'],
         SEPARADOR_ORIGEM_NF: ' - ',
         COLUNAS_EXTERNAS: ['Origem_NF', 'Competencia', 'Item_Contrato_Identificado'],
